@@ -7,9 +7,32 @@
 <link rel="preconnect" href="https://googleapis.com">
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link href="https://googleapis.com" rel="stylesheet">
+  
+　<style>
+  .diff-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .diff-btn { padding: 8px 4px; font-size: 0.8rem; border-radius: 10px; background: #f1f5f9; color: #475569; border: 2px solid transparent; }
+  .diff-btn.active-normal { background: #e0f2fe; color: var(--primary); border-color: var(--primary); }
+  .diff-btn.active-hard { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+  .diff-btn.active-oni { background: #fff1f2; color: var(--hard); border-color: var(--hard); }
+  .char-circle.mid-mode { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .btn-spin.mid-mode { background: #d97706; }
+  .mode-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+  .solo-practice-box { background: #f8fafc; border-radius: 12px; padding: 14px; border: 2px solid #e2e8f0; text-align: center; }
+  .timer-display { font-size: 2.2rem; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--primary); margin: 4px 0 10px; }
+  .practice-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat-card { background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
+  .stat-label { font-size: 0.75rem; color: #64748b; font-weight: bold; }
+  .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--text); }
+  .save-slot-list { display: flex; flex-direction: column; gap: 8px; text-align: left; margin-bottom: 10px; }
+  .save-slot-item { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; }
+  .save-slot-top { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: bold; margin-bottom: 6px; }
+  .save-slot-meta { font-size: 0.75rem; color: #64748b; margin-bottom: 6px; }
+  .save-slot-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-slot-save { background: var(--primary); color: #fff; padding: 6px; font-size: 0.8rem; border-radius: 6px; }
+  .btn-slot-load { background: #10b981; color: #fff; padding: 6px; font-size: 0.8rem; border-radius: 6px; }
+  .btn-slot-load:disabled { background: #cbd5e1; }
 
-    <style>
-          .score-input { width: 46px; font-size: 1.25rem; font-weight: bold; color: var(--primary); text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px; background: #fff; }
+     .score-input { width: 46px; font-size: 1.25rem; font-weight: bold; color: var(--primary); text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px; background: #fff; }
   .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
   .btn-mid-copy { background: #0284c7; color: #fff; font-size: 0.85rem; padding: 11px 8px; }
   .btn-result { background: #f59e0b; color: #fff; font-size: 0.85rem; padding: 11px 8px; }
@@ -109,10 +132,11 @@
       <span>または都道府県：</span>
       <select id="prefSelect" onchange="selectPrefFromDropdown(this.value)"><option value="">-- 地方・全国のまま --</option></select>
     </div>
-    <label class="hard-toggle">
-      <input type="checkbox" id="hardModeCheck">
-      <span>🔥 高難度モード（選択エリア内で1駅にしか出ない文字のみ）</span>
-    </label>
+        <div class="diff-tabs">
+      <button type="button" id="diffNormal" class="diff-btn active-normal" onclick="setDifficulty('normal')">🟢 ノーマル</button>
+      <button type="button" id="diffHard" class="diff-btn" onclick="setDifficulty('hard')">🟡 ハード(2〜5駅)</button>
+      <button type="button" id="diffOni" class="diff-btn" onclick="setDifficulty('oni')">🔥 鬼(1駅限定)</button>
+    </div>
     <div id="poolInfo" class="pool-info">読み込み中...</div>
     <div class="result-box">
       <div id="prefBadge" class="pref-badge">全国すべて</div>
@@ -123,19 +147,26 @@
     <button type="button" id="copyBtn" class="btn-copy" disabled>LINE用に結果をコピー</button>
     <div class="used-box">出題済み文字（重複なし）：<span id="usedCharsDisplay" class="used-chars">なし</span></div>
   </div>
-    <div class="card">
+
+  <div class="card">
     <div class="mode-tabs">
       <button type="button" id="tabSolo" class="mode-tab active" onclick="switchBattleMode('solo')">👤 個人戦</button>
       <button type="button" id="tabTeam" class="mode-tab" onclick="switchBattleMode('team')">👥 チーム戦</button>
+      <button type="button" id="tabPractice" class="mode-tab" onclick="switchBattleMode('practice')">🧘 ソロ</button>
     </div>
-    <div class="rule-bar">
+
+    <div id="diffRuleBar" class="rule-bar">
       <span>勝利条件（点差）</span>
       <div><input type="number" id="diffTarget" value="3" min="1" max="50"> 点差で勝利</div>
     </div>
+
+    <!-- 個人戦エリア -->
     <div id="soloArea">
       <div class="solo-list" id="soloPlayers"></div>
       <button type="button" class="btn-add-member" onclick="addSoloPlayer()">＋ プレイヤー追加</button>
     </div>
+
+    <!-- チーム戦エリア -->
     <div id="teamArea" style="display:none;">
       <div class="teams">
         <div class="team-box">
@@ -150,16 +181,70 @@
         </div>
       </div>
     </div>
+
+        <!-- ソロモード（パス上限チャレンジ）エリア -->
+    <div id="practiceArea" style="display:none;">
+      <div class="solo-practice-box">
+        <div class="rule-bar" style="margin-bottom:8px;">
+          <span>パス上限（到達で終了）</span>
+          <div><input type="number" id="pracMaxPass" value="3" min="1" max="50" onchange="updatePracticeUI();autoSaveState()"> 回で終了</div>
+        </div>
+        <div style="font-size:0.8rem;font-weight:bold;color:#64748b;">⏱️ 経過タイマー</div>
+        <div id="timerDisplay" class="timer-display">00:00</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <button type="button" id="timerToggleBtn" class="btn-mini btn-m-plus" style="padding:8px;" onclick="togglePracticeTimer()">▶ スタート</button>
+          <button type="button" class="btn-mini btn-m-minus" style="padding:8px;" onclick="resetPracticeTimer()">↺ タイマー0</button>
+        </div>
+        <div class="practice-stats">
+          <div class="stat-card">
+            <div class="stat-label">✅ 正解数</div>
+            <div id="pracClearCount" class="stat-val" style="color:var(--primary);">0</div>
+            <div style="display:flex;gap:4px;justify-content:center;margin-top:4px;">
+              <button type="button" class="btn-mini btn-m-minus" onclick="changePracticeStat('clear',-1)">-1</button>
+              <button type="button" class="btn-mini btn-m-plus" onclick="changePracticeStat('clear',1)">+1</button>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">⏭️ パス回数</div>
+            <div class="stat-val" style="color:#d97706;"><span id="pracPassCount">0</span> / <span id="pracMaxDisplay">3</span></div>
+            <div style="margin-top:4px;">
+              <button type="button" id="btnUsePass" class="btn-mini" style="width:100%;padding:6px;background:#f59e0b;color:#fff;" onclick="usePracticePass()">⏭️ パス（次へ）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
     <div class="action-row">
       <button type="button" class="btn-mid-copy" onclick="copyCurrentScore()">📊 現時点スコアをコピー</button>
       <button type="button" class="btn-result" onclick="showFinalResult()">🏆 最終結果を表示</button>
     </div>
+    <button type="button" class="btn-mid-copy" style="width:100%;margin-top:8px;background:#4f46e5;" onclick="openSaveModal()">💾 セーブ・ロード（最大5枠）</button>
     <button type="button" class="btn-reset" onclick="resetGame()">スコアと出題済み文字をリセット</button>
   </div>
 </div>
 
-<!-- リザルト（最終結果）モーダル -->
+<!-- リザルトモーダル -->
 <div id="resultModal" class="modal-overlay" onclick="if(event.target===this)closeResultModal()">
+  <div class="modal-card">
+    <div class="modal-title">🏆 最終リザルト 🏆</div>
+    <div id="resultBody" class="result-body"></div>
+    <button type="button" id="copyResultBtn" class="btn-copy" onclick="copyFinalResult()">LINE用に最終結果をコピー</button>
+    <button type="button" class="btn-close-modal" onclick="closeResultModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- セーブ・ロードモーダル -->
+<div id="saveModal" class="modal-overlay" onclick="if(event.target===this)closeSaveModal()">
+  <div class="modal-card">
+    <div class="modal-title">💾 セーブ・ロード管理（5枠）</div>
+    <div style="font-size:0.75rem;color:#64748b;margin-bottom:10px;">※現在の状態は自動でオートセーブされています</div>
+    <div id="saveSlotList" class="save-slot-list"></div>
+    <button type="button" class="btn-close-modal" onclick="closeSaveModal()">閉じる</button>
+  </div>
+</div>
+
   <div class="modal-card">
     <div class="modal-title">🏆 最終リザルト 🏆</div>
     <div id="resultBody" class="result-body"></div>
@@ -181,16 +266,10 @@ const stations = [
 ["大中山",1],
 ["七飯",1],
 ["新函館北斗",1],
-["仁山",1],
 ["大沼",1],
 ["大沼公園",1],
 ["赤井川",1],
 ["駒ケ岳",1],
-["東山",1],
-["姫川",1],
-["池田園",1],
-["流山温泉",1],
-["銚子口",1],
 ["鹿部",1],
 ["渡島沼尻",1],
 ["渡島砂原",1],
@@ -198,24 +277,16 @@ const stations = [
 ["尾白内",1],
 ["東森",1],
 ["森",1],
-["桂川",1],
-["石谷",1],
-["本石倉",1],
 ["石倉",1],
 ["落部",1],
 ["野田生",1],
 ["山越",1],
 ["八雲",1],
-["鷲ノ巣",1],
 ["山崎",1],
 ["黒岩",1],
-["北豊津",1],
 ["国縫",1],
-["中ノ沢",1],
 ["長万部",1],
 ["長万部",1],
-["二股",1],
-["蕨岱",1],
 ["黒松内",1],
 ["熱郛",1],
 ["目名",1],
@@ -332,12 +403,6 @@ const stations = [
 ["野花南",1],
 ["島ノ下",1],
 ["富良野",1],
-["布部",1],
-["山部",1],
-["下金山",1],
-["金山",1],
-["東鹿越",1],
-["幾寅",1],
 ["落合",1],
 ["新得",1],
 ["新得",1],
@@ -413,49 +478,15 @@ const stations = [
 ["札幌",1],
 ["南千歳",1],
 ["追分",1],
-["東追分",1],
 ["川端",1],
-["滝ノ上",1],
-["十三里",1],
 ["新夕張",1],
-["沼ノ沢",1],
-["南清水沢",1],
-["清水沢",1],
-["鹿ノ谷",1],
-["夕張",1],
 ["占冠",1],
 ["トマム",1],
 ["新得",1],
 ["苫小牧",1],
 ["勇払",1],
 ["浜厚真",1],
-["浜田浦",1],
 ["鵡川",1],
-["汐見",1],
-["富川",1],
-["日高門別",1],
-["豊郷",1],
-["清畠",1],
-["厚賀",1],
-["大狩部",1],
-["節婦",1],
-["新冠",1],
-["静内",1],
-["静内海水浴場",1],
-["東静内",1],
-["春立",1],
-["日高東別",1],
-["日高三石",1],
-["蓬栄",1],
-["本桐",1],
-["荻伏",1],
-["絵笛",1],
-["浦河",1],
-["東町",1],
-["日高幌別",1],
-["鵜苫",1],
-["西様似",1],
-["様似",1],
 ["札幌",1],
 ["桑園",1],
 ["八軒",1],
@@ -471,43 +502,6 @@ const stations = [
 ["太美",1],
 ["当別",1],
 ["北海道医療大学",1],
-["石狩金沢",1],
-["本中小屋",1],
-["中小屋",1],
-["月ケ岡",1],
-["知来乙",1],
-["石狩月形",1],
-["豊ケ岡",1],
-["札比内",1],
-["晩生内",1],
-["札的",1],
-["浦臼",1],
-["鶴沼",1],
-["於札内",1],
-["南下徳富",1],
-["下徳富",1],
-["新十津川",1],
-["深川",1],
-["北一已",1],
-["秩父別",1],
-["北秩父別",1],
-["石狩沼田",1],
-["真布",1],
-["恵比島",1],
-["峠下",1],
-["幌糠",1],
-["藤山",1],
-["大和田",1],
-["留萌",1],
-["瀬越",1],
-["浜中海水浴場",1],
-["礼受",1],
-["阿分",1],
-["信砂",1],
-["舎熊",1],
-["朱文別",1],
-["箸別",1],
-["増毛",1],
 ["旭川",1],
 ["神楽岡",1],
 ["緑が丘",1],
@@ -531,52 +525,35 @@ const stations = [
 ["新旭川",1],
 ["永山",1],
 ["北永山",1],
-["南比布",1],
 ["比布",1],
-["北比布",1],
 ["蘭留",1],
 ["塩狩",1],
 ["和寒",1],
-["東六線",1],
 ["剣淵",1],
-["北剣淵",1],
 ["士別",1],
-["下士別",1],
 ["多寄",1],
 ["瑞穂",1],
 ["風連",1],
 ["名寄高校",1],
 ["名寄",1],
 ["日進",1],
-["北星",1],
 ["智恵文",1],
 ["智北",1],
-["南美深",1],
 ["美深",1],
-["初野",1],
 ["紋穂内",1],
-["恩根内",1],
-["豊清水",1],
 ["天塩川温泉",1],
 ["咲来",1],
 ["音威子府",1],
 ["筬島",1],
 ["佐久",1],
 ["天塩中川",1],
-["歌内",1],
 ["問寒別",1],
 ["糠南",1],
-["雄信内",1],
-["安牛",1],
-["南幌延",1],
-["上幌延",1],
 ["幌延",1],
 ["下沼",1],
 ["豊富",1],
-["徳満",1],
 ["兜沼",1],
 ["勇知",1],
-["抜海",1],
 ["南稚内",1],
 ["稚内",1],
 ["旭川",1],
@@ -584,26 +561,19 @@ const stations = [
 ["新旭川",1],
 ["南永山",1],
 ["東旭川",1],
-["北日ノ出",1],
 ["桜岡",1],
 ["当麻",1],
-["将軍山",1],
 ["伊香牛",1],
 ["愛別",1],
 ["中愛別",1],
-["愛山",1],
 ["安足間",1],
-["東雲",1],
 ["上川",1],
-["上白滝",1],
 ["白滝",1],
-["旧白滝",1],
 ["下白滝",1],
 ["丸瀬布",1],
 ["瀬戸瀬",1],
 ["遠軽",1],
 ["安国",1],
-["生野",1],
 ["生田原",1],
 ["金華",1],
 ["西留辺蘂",1],
@@ -651,19 +621,7 @@ const stations = [
 ["釧路",1],
 ["中小国",2],
 ["奥津軽いまべつ",2],
-["竜飛海底",2],
-["吉岡海底",1],
-["知内",1],
 ["木古内",1],
-["江差",1],
-["上ノ国",1],
-["中須田",1],
-["桂岡",1],
-["宮越",1],
-["湯ノ岱",1],
-["神明",1],
-["吉堀",1],
-["渡島鶴岡",1],
 ["木古内",1],
 ["札苅",1],
 ["泉沢",1],
@@ -824,7 +782,6 @@ const stations = [
 ["陸奥湊",2],
 ["白銀",2],
 ["鮫",2],
-["プレイピア白浜",2],
 ["陸奥白浜",2],
 ["種差海岸",2],
 ["大久喜",2],
@@ -843,14 +800,6 @@ const stations = [
 ["陸中夏井",3],
 ["久慈",3],
 ["茂市",3],
-["岩手刈屋",3],
-["中里",3],
-["岩手和井内",3],
-["押角",3],
-["岩手大川",3],
-["浅内",3],
-["二升石",3],
-["岩泉",3],
 ["一ノ関",3],
 ["真滝",3],
 ["陸中門崎",3],
@@ -966,11 +915,8 @@ const stations = [
 ["上盛岡",3],
 ["山岸",3],
 ["上米内",3],
-["大志田",3],
-["浅岸",3],
 ["区界",3],
 ["松草",3],
-["平津戸",3],
 ["川内",3],
 ["箱石",3],
 ["陸中川井",3],
@@ -1108,9 +1054,7 @@ const stations = [
 ["愛子",4],
 ["陸前白沢",4],
 ["熊ケ根",4],
-["西仙台ハイランド",4],
 ["作並",4],
-["八ツ森",4],
 ["奥新川",4],
 ["面白山高原",6],
 ["山寺",6],
@@ -1329,7 +1273,6 @@ const stations = [
 ["会津塩沢",7],
 ["会津蒲生",7],
 ["只見",7],
-["田子倉",7],
 ["大白川",15],
 ["柿ノ木",15],
 ["入広瀬",15],
@@ -1387,6 +1330,7 @@ const stations = [
 ["越河",4],
 ["白石",4],
 ["東白石",4],
+["白石蔵王",4],
 ["北白川",4],
 ["大河原",4],
 ["船岡",4],
@@ -1416,6 +1360,7 @@ const stations = [
 ["梅ケ沢",4],
 ["新田",4],
 ["石越",4],
+["くりこま高原",4],
 ["油島",3],
 ["花泉",3],
 ["清水原",3],
@@ -1426,6 +1371,7 @@ const stations = [
 ["前沢",3],
 ["陸中折居",3],
 ["水沢",3],
+["水沢江刺",3],
 ["金ケ崎",3],
 ["六原",3],
 ["北上",3],
@@ -2010,6 +1956,7 @@ const stations = [
 ["深谷",11],
 ["岡部",11],
 ["本庄",11],
+["本庄早稲田",11],
 ["神保原",11],
 ["新町",10],
 ["倉賀野",10],
@@ -2095,8 +2042,8 @@ const stations = [
 ["佐倉",12],
 ["酒々井",12],
 ["成田",12],
-["空港第２ビル（第２旅客ターミナル）",12],
-["成田空港（第１旅客ターミナル）",12],
+["空港第２ビル",12],
+["成田空港",12],
 ["久住",12],
 ["滑河",12],
 ["下総神崎",12],
@@ -2140,15 +2087,15 @@ const stations = [
 ["四街道",12],
 ["佐倉",12],
 ["成田",12],
-["空港第２ビル（第２旅客ターミナル）",12],
-["成田空港（第１旅客ターミナル）",12],
+["空港第２ビル",12],
+["成田空港",12],
 ["佐原",12],
 ["香取",12],
 ["十二橋",12],
 ["潮来",8],
 ["延方",8],
 ["鹿島神宮",8],
-["鹿島サッカースタジアム（臨）",8],
+["鹿島サッカースタジアム",8],
 ["木更津",12],
 ["祇園",12],
 ["上総清川",12],
@@ -2250,6 +2197,7 @@ const stations = [
 ["北高崎",10],
 ["群馬八幡",10],
 ["安中",10],
+["安中榛名",10],
 ["磯部",10],
 ["松井田",10],
 ["西松井田",10],
@@ -2357,6 +2305,7 @@ const stations = [
 ["岩本",10],
 ["沼田",10],
 ["後閑",10],
+["上毛高原",10],
 ["上牧",10],
 ["水上",10],
 ["湯檜曽",10],
@@ -2606,7 +2555,6 @@ const stations = [
 ["稲尾",20],
 ["海ノ口",20],
 ["簗場",20],
-["ヤナバスキー場前",20],
 ["南神城",20],
 ["神城",20],
 ["飯森",20],
@@ -2938,6 +2886,7 @@ const stations = [
 ["東田子の浦",22],
 ["吉原",22],
 ["富士",22],
+["新富士",22],
 ["富士川",22],
 ["新蒲原",22],
 ["蒲原",22],
@@ -3151,7 +3100,6 @@ const stations = [
 ["五十鈴ケ丘",24],
 ["二見浦",24],
 ["松下",24],
-["池の浦シーサイド",24],
 ["鳥羽",24],
 ["松阪",24],
 ["上ノ庄",24],
@@ -3327,6 +3275,7 @@ const stations = [
 ["松永",34],
 ["東尾道",34],
 ["尾道",34],
+["新尾道",34],
 ["糸崎",34],
 ["三原",34],
 ["三原",34],
@@ -3443,7 +3392,6 @@ const stations = [
 ["玄武洞",28],
 ["城崎温泉",28],
 ["竹野",28],
-["きりはまビーチ",28],
 ["佐津",28],
 ["柴山",28],
 ["香住",28],
@@ -4034,39 +3982,6 @@ const stations = [
 ["油木",34],
 ["備後落合",34],
 ["江津",32],
-["江津本町",32],
-["千金",32],
-["川平",32],
-["川戸",32],
-["田津",32],
-["石見川越",32],
-["鹿賀",32],
-["因原",32],
-["石見川本",32],
-["木路原",32],
-["竹",32],
-["乙原",32],
-["石見簗瀬",32],
-["明塚",32],
-["粕淵",32],
-["浜原",32],
-["沢谷",32],
-["潮",32],
-["石見松原",32],
-["石見都賀",32],
-["宇都井",32],
-["伊賀和志",34],
-["口羽",32],
-["江平",32],
-["作木口",32],
-["香淀",34],
-["式敷",34],
-["信木",34],
-["所木",34],
-["船佐",34],
-["長谷",34],
-["粟屋",34],
-["尾関山",34],
 ["三次",34],
 ["新山口",35],
 ["周防下郷",35],
@@ -4221,6 +4136,7 @@ const stations = [
 ["海田市",34],
 ["向洋",34],
 ["天神川",34],
+["東広島",34],
 ["広島",34],
 ["広島",34],
 ["新白島",34],
@@ -4656,6 +4572,7 @@ const stations = [
 ["西牟田",40],
 ["羽犬塚",40],
 ["筑後船小屋",40],
+["新大牟田",40], 
 ["瀬高",40],
 ["南瀬高",40],
 ["渡瀬",40],
@@ -4667,6 +4584,7 @@ const stations = [
 ["長洲",43],
 ["大野下",43],
 ["玉名",43],
+["新玉名",43],
 ["肥後伊倉",43],
 ["木葉",43],
 ["田原坂",43],
@@ -5012,6 +4930,7 @@ const stations = [
 ["北方",41],
 ["高橋",41],
 ["武雄温泉",41],
+["嬉野温泉",41]
 ["永尾",41],
 ["三間坂",41],
 ["上有田",41],
@@ -5271,7 +5190,7 @@ const stations = [
 ["寄居",11],
 ["浅草",13],
 ["とうきょうスカイツリー",13],
-["押上〈スカイツリー前〉",13],
+["押上",13],
 ["曳舟",13],
 ["東向島",13],
 ["鐘ヶ淵",13],
@@ -5285,7 +5204,7 @@ const stations = [
 ["竹ノ塚",13],
 ["谷塚",11],
 ["草加",11],
-["獨協大学前〈草加松原〉",11],
+["獨協大学前",11],
 ["新田",11],
 ["蒲生",11],
 ["新越谷",11],
@@ -5599,9 +5518,9 @@ const stations = [
 ["公津の杜",12],
 ["京成成田",12],
 ["東成田",12],
-["空港第２ビル（第２旅客ターミナル）",12],
-["成田空港（第１旅客ターミナル）",12],
-["押上（スカイツリー前）",13],
+["空港第２ビル",12],
+["成田空港",12],
+["押上",13],
 ["京成曳舟",13],
 ["八広",13],
 ["四ツ木",13],
@@ -5636,8 +5555,8 @@ const stations = [
 ["千葉ニュータウン中央",12],
 ["印旛日本医大",12],
 ["成田湯川",12],
-["空港第２ビル（第２旅客ターミナル）",12],
-["成田空港（第１旅客ターミナル）",12],
+["空港第２ビル",12],
+["成田空港",12],
 ["新宿",13],
 ["笹塚",13],
 ["代田橋",13],
@@ -6089,7 +6008,7 @@ const stations = [
 ["赤坂",13],
 ["乃木坂",13],
 ["表参道",13],
-["明治神宮前〈原宿〉",13],
+["明治神宮前",13],
 ["代々木公園",13],
 ["代々木上原",13],
 ["和光市",11],
@@ -6129,7 +6048,7 @@ const stations = [
 ["清澄白河",13],
 ["住吉",13],
 ["錦糸町",13],
-["押上〈スカイツリー前〉",13],
+["押上",13],
 ["赤羽岩淵",13],
 ["志茂",13],
 ["王子神谷",13],
@@ -6163,7 +6082,7 @@ const stations = [
 ["東新宿",13],
 ["新宿三丁目",13],
 ["北参道",13],
-["明治神宮前〈原宿〉",13],
+["明治神宮前",13],
 ["渋谷",13],
 ["横浜",14],
 ["平沼橋",14],
@@ -6522,6 +6441,7 @@ const stations = [
 ["江吉良",21],
 ["江吉良",21],
 ["新羽島",21],
+["岐阜羽島",21],
 ["大阪難波",27],
 ["近鉄日本橋",27],
 ["大阪上本町",27],
@@ -7441,39 +7361,6 @@ const stations = [
 ["末広町",1],
 ["大町",1],
 ["函館どつく前",1],
-["池田",1],
-["様舞",1],
-["高島",1],
-["大森",1],
-["勇足",1],
-["南本別",1],
-["岡女堂",1],
-["本別",1],
-["仙美里",1],
-["足寄",1],
-["愛冠",1],
-["西一線",1],
-["塩幌",1],
-["上利別",1],
-["笹森",1],
-["大誉地",1],
-["薫別",1],
-["陸別",1],
-["分線",1],
-["川上",1],
-["小利別",1],
-["置戸",1],
-["豊住",1],
-["境野",1],
-["西訓子府",1],
-["西富",1],
-["訓子府",1],
-["穂波",1],
-["日ノ出",1],
-["広郷",1],
-["上常呂",1],
-["北光社",1],
-["北見",1],
 ["津軽五所川原",2],
 ["十川",2],
 ["五農校前",2],
@@ -7556,6 +7443,7 @@ const stations = [
 ["小川原",2],
 ["上北町",2],
 ["乙供",2],
+["七戸十和田",2],
 ["千曳",2],
 ["野辺地",2],
 ["狩場沢",2],
@@ -7668,22 +7556,6 @@ const stations = [
 ["鮎貝",6],
 ["四季の郷",6],
 ["荒砥",6],
-["石越",4],
-["荒町",4],
-["若柳",4],
-["谷地畑",4],
-["大岡小前",4],
-["大岡",4],
-["沢辺",4],
-["津久毛",4],
-["杉橋",4],
-["鳥矢崎",4],
-["栗駒",4],
-["栗原田町",4],
-["尾松",4],
-["鶯沢",4],
-["鶯沢工業高校前",4],
-["細倉マインパーク前",4],
 ["福島",7],
 ["卸町",7],
 ["福島学院前",7],
@@ -7832,7 +7704,7 @@ const stations = [
 ["蔵前",13],
 ["浅草",13],
 ["本所吾妻橋",13],
-["押上（スカイツリー前）",13],
+["押上",13],
 ["目黒",13],
 ["白金台",13],
 ["白金高輪",13],
@@ -8191,7 +8063,7 @@ const stations = [
 ["鹿島大野",8],
 ["長者ヶ浜潮騒はまなす公園前",8],
 ["荒野台",8],
-["鹿島サッカースタジアム（臨）",8],
+["鹿島サッカースタジアム",8],
 ["鹿島神宮",8],
 ["東成田",12],
 ["芝山千代田",12],
@@ -8561,19 +8433,6 @@ const stations = [
 ["夜間瀬",20],
 ["上条",20],
 ["湯田中",20],
-["屋代",20],
-["東屋代",20],
-["雨宮",20],
-["岩野",20],
-["象山口",20],
-["松代",20],
-["金井山",20],
-["大室",20],
-["信濃川田",20],
-["若穂",20],
-["綿内",20],
-["井上",20],
-["須坂",20],
 ["松本",20],
 ["西松本",20],
 ["渚",20],
@@ -8619,6 +8478,7 @@ const stations = [
 ["荻生",16],
 ["長屋",16],
 ["新黒部",16],
+["黒部宇奈月温泉",16],
 ["舌山",16],
 ["若栗",16],
 ["栃屋",16],
@@ -8659,14 +8519,6 @@ const stations = [
 ["上滝",16],
 ["大川寺",16],
 ["岩峅寺",16],
-["猪谷",16],
-["飛騨中山",21],
-["茂住",21],
-["漆山",21],
-["神岡鉱山前",21],
-["飛騨神岡",21],
-["神岡大橋",21],
-["奥飛騨温泉口",21],
 ["宇奈月",16],
 ["黒薙",16],
 ["鐘釣",16],
@@ -8734,14 +8586,14 @@ const stations = [
 ["富山駅",16],
 ["オークスカナルパークホテル富山前",16],
 ["インテック本社前",16],
-["龍谷富山高校前（永楽町）",16],
+["龍谷富山高校前",16],
 ["奥田中学校前",16],
 ["下奥井",16],
-["粟島（大阪屋ショップ前）",16],
+["粟島",16],
 ["越中中島",16],
 ["城川原",16],
 ["犬島新町",16],
-["蓮町（馬場記念公園前）",16],
+["蓮町",16],
 ["萩浦小学校前",16],
 ["東岩瀬",16],
 ["競輪場前",16],
@@ -8763,8 +8615,6 @@ const stations = [
 ["小柳",17],
 ["日御子",17],
 ["鶴来",17],
-["中鶴来",17],
-["加賀一の宮",17],
 ["北鉄金沢",17],
 ["七ツ屋",17],
 ["上諸江",17],
@@ -8938,6 +8788,7 @@ const stations = [
 ["王子保",18],
 ["しきぶ",18],
 ["武生",18],
+["越前たけふ",18],
 ["鯖江",18],
 ["北鯖江",18],
 ["大土呂",18],
@@ -8980,7 +8831,7 @@ const stations = [
 ["牧之郷",22],
 ["修善寺",22],
 ["吉原",22],
-["ジヤトコ前（ジヤトコ１地区前）",22],
+["ジヤトコ前",22],
 ["吉原本町",22],
 ["本吉原",22],
 ["岳南原田",22],
@@ -9820,7 +9671,6 @@ const stations = [
 ["長田",28],
 ["丸山",28],
 ["鵯越",28],
-["菊水山",28],
 ["鈴蘭台",28],
 ["北鈴蘭台",28],
 ["山の街",28],
@@ -9923,15 +9773,6 @@ const stations = [
 ["山陽網干",28],
 ["山下",28],
 ["日生中央",28],
-["厄神",28],
-["国包",28],
-["宗佐",28],
-["下石野",28],
-["石野",28],
-["西這田",28],
-["別所",28],
-["高木",28],
-["三木",28],
 ["粟生",28],
 ["網引",28],
 ["田原",28],
@@ -9988,7 +9829,7 @@ const stations = [
 ["みなとじま",28],
 ["市民広場",28],
 ["医療センター",28],
-["計算科学センター（神戸どうぶつ王国・「富岳」前）",28],
+["計算科学センター",28],
 ["神戸空港",28],
 ["南公園",28],
 ["中埠頭",28],
@@ -10116,9 +9957,6 @@ const stations = [
 ["大雲寺前",33],
 ["東中央町",33],
 ["清輝橋",33],
-["みどり口",34],
-["みどり中街",34],
-["みどり中央",34],
 ["本通",34],
 ["県庁前",34],
 ["城北",34],
@@ -10142,7 +9980,6 @@ const stations = [
 ["大塚",34],
 ["広域公園前",34],
 ["広島駅",34],
-["猿猴橋町",34],
 ["的場町",34],
 ["稲荷町",34],
 ["銀山町",34],
@@ -10169,7 +10006,6 @@ const stations = [
 ["元宇品口",34],
 ["広島港（宇品）",34],
 ["広島駅",34],
-["猿猴橋町",34],
 ["的場町",34],
 ["稲荷町",34],
 ["銀山町",34],
@@ -10239,7 +10075,6 @@ const stations = [
 ["福島町",34],
 ["広電西広島（己斐）",34],
 ["広島駅",34],
-["猿猴橋町",34],
 ["的場町",34],
 ["稲荷町",34],
 ["段原一丁目",34],
@@ -10322,6 +10157,7 @@ const stations = [
 ["家庭裁判所前",34],
 ["白島",34],
 ["川西",35],
+["新岩国",35],
 ["清流新岩国",35],
 ["守内かさ神",35],
 ["南河内",35],
@@ -10374,7 +10210,7 @@ const stations = [
 ["挿頭丘",37],
 ["畑田",37],
 ["陶",37],
-["綾川（イオンモール綾川）",37],
+["綾川",37],
 ["滝宮",37],
 ["羽床",37],
 ["栗熊",37],
@@ -10749,7 +10585,6 @@ const stations = [
 ["志井",40],
 ["企救丘",40],
 ["黒崎駅前",40],
-["西黒崎",40],
 ["熊西",40],
 ["萩原",40],
 ["穴生",40],
@@ -10851,26 +10686,6 @@ const stations = [
 ["霊丘公園体育館",42],
 ["島原船津",42],
 ["島原港",42],
-["秩父が浦",42],
-["安徳",42],
-["瀬野深江",42],
-["深江",42],
-["布津新田",42],
-["布津",42],
-["堂崎",42],
-["蒲河",42],
-["有家",42],
-["西有家",42],
-["龍石",42],
-["北有馬",42],
-["常光寺前",42],
-["浦田観音",42],
-["原城",42],
-["有馬吉川",42],
-["東大屋",42],
-["口之津",42],
-["白浜海水浴場前",42],
-["加津佐",42],
 ["赤迫",42],
 ["住吉",42],
 ["昭和町通",42],
@@ -10885,8 +10700,8 @@ const stations = [
 ["大学病院",42],
 ["浦上駅前",42],
 ["茂里町",42],
-["スタジアムシティノース（銭座町）",42],
-["スタジアムシティサウス（宝町）",42],
+["スタジアムシティノース",42],
+["スタジアムシティサウス",42],
 ["八千代町",42],
 ["長崎駅前",42],
 ["五島町",42],
@@ -10905,8 +10720,8 @@ const stations = [
 ["桜町",42],
 ["長崎駅前",42],
 ["八千代町",42],
-["スタジアムシティサウス（宝町）",42],
-["スタジアムシティノース（銭座町）",42],
+["スタジアムシティサウス",42],
+["スタジアムシティノース",42],
 ["茂里町",42],
 ["浦上駅前",42],
 ["大学病院",42],
@@ -11144,11 +10959,19 @@ const stations = [
 const prefSelect = document.getElementById("prefSelect");
 Object.entries(PREFS).forEach(([c, n]) => { const o = document.createElement("option"); o.value = "pref_" + c; o.textContent = n; prefSelect.appendChild(o); });
 
-let currentArea = "all", validCandidates = [], usedChars = new Set(), currentPick = null, isSpinning = false, battleMode = "solo", latestResultText = "";
-const hardModeCheck = document.getElementById("hardModeCheck"), poolInfo = document.getElementById("poolInfo"), prefBadge = document.getElementById("prefBadge"), usedCharsDisplay = document.getElementById("usedCharsDisplay");
+let currentArea = "all", difficulty = "normal", validCandidates = [], usedChars = new Set(), currentPick = null, isSpinning = false, battleMode = "solo", latestResultText = "";
+let pracClear = 0, pracPass = 0, pracSeconds = 0, pracTimerId = null;
+const poolInfo = document.getElementById("poolInfo"), prefBadge = document.getElementById("prefBadge"), usedCharsDisplay = document.getElementById("usedCharsDisplay");
 
-function selectArea(areaKey) { currentArea = (currentArea === areaKey && areaKey !== "all") ? "all" : areaKey; prefSelect.value = ""; updateMapHighlight(); updateCandidatePool(); }
-function selectPrefFromDropdown(val) { if (!val) { selectArea("all"); return; } currentArea = val; updateMapHighlight(); updateCandidatePool(); }
+function setDifficulty(level) {
+  difficulty = level;
+  document.getElementById("diffNormal").className = "diff-btn" + (level === "normal" ? " active-normal" : "");
+  document.getElementById("diffHard").className = "diff-btn" + (level === "hard" ? " active-hard" : "");
+  document.getElementById("diffOni").className = "diff-btn" + (level === "oni" ? " active-oni" : "");
+  updateCandidatePool(); autoSaveState();
+}
+function selectArea(areaKey) { currentArea = (currentArea === areaKey && areaKey !== "all") ? "all" : areaKey; prefSelect.value = ""; updateMapHighlight(); updateCandidatePool(); autoSaveState(); }
+function selectPrefFromDropdown(val) { if (!val) { selectArea("all"); return; } currentArea = val; updateMapHighlight(); updateCandidatePool(); autoSaveState(); }
 function updateMapHighlight() {
   document.getElementById("btnAllJapan").classList.toggle("active", currentArea === "all");
   document.querySelectorAll(".region-group").forEach(el => el.classList.remove("selected"));
@@ -11157,31 +10980,36 @@ function updateMapHighlight() {
   else { prefBadge.textContent = "全国すべて"; }
 }
 function updateCandidatePool() {
-  const isHard = hardModeCheck.checked;
-  const filtered = stations.filter(([n, p]) => currentArea === "all" ? true : currentArea.startsWith("pref_") ? p === parseInt(currentArea.replace("pref_", ""), 10) : REGIONS[currentArea]?.includes(p));
+  const filtered = stations.filter(item => Array.isArray(item) && item.length >= 2 && (currentArea === "all" ? true : currentArea.startsWith("pref_") ? item[1] === parseInt(currentArea.replace("pref_", ""), 10) : REGIONS[currentArea]?.includes(item[1])));
   const charCount = {};
-  const stationWithChars = filtered.map(([name, pref]) => {
+  const stationWithChars = filtered.map(item => {
+    const name = String(item[0]), pref = item[1];
+
+
     const uniqueChars = Array.from(new Set(Array.from(name).filter(c => c.trim() !== "" && c !== "・")));
     uniqueChars.forEach(c => { charCount[c] = (charCount[c] || 0) + 1; });
     return { name, pref, uniqueChars };
   });
   validCandidates = [];
   stationWithChars.forEach(st => {
-    const allowed = (isHard ? st.uniqueChars.filter(c => charCount[c] === 1) : st.uniqueChars).filter(c => !usedChars.has(c));
+    let allowed = st.uniqueChars;
+    if (difficulty === "hard") allowed = st.uniqueChars.filter(c => charCount[c] >= 2 && charCount[c] <= 5);
+    else if (difficulty === "oni") allowed = st.uniqueChars.filter(c => charCount[c] === 1);
+    allowed = allowed.filter(c => !usedChars.has(c));
     if (allowed.length > 0) validCandidates.push({ name: st.name, pref: st.pref, chars: allowed });
   });
   const totalChars = validCandidates.reduce((s, st) => s + st.chars.length, 0);
   poolInfo.textContent = `残り対象: ${validCandidates.length}駅 / 残り候補文字: ${totalChars}文字`;
-  document.getElementById("charDisplay").classList.toggle("hard-mode", isHard);
-  document.getElementById("spinBtn").classList.toggle("hard-mode", isHard);
+  const cd = document.getElementById("charDisplay"), sb = document.getElementById("spinBtn");
+  cd.classList.remove("mid-mode", "hard-mode"); sb.classList.remove("mid-mode", "hard-mode");
+  if (difficulty === "hard") { cd.classList.add("mid-mode"); sb.classList.add("mid-mode"); }
+  if (difficulty === "oni") { cd.classList.add("hard-mode"); sb.classList.add("hard-mode"); }
 }
-hardModeCheck.addEventListener("change", updateCandidatePool);
-updateCandidatePool();
 
 const spinBtn = document.getElementById("spinBtn"), copyBtn = document.getElementById("copyBtn"), stationDisplay = document.getElementById("stationDisplay"), charDisplay = document.getElementById("charDisplay");
 spinBtn.addEventListener("click", () => {
   if (isSpinning) return;
-  if (validCandidates.length === 0) { alert("この条件で出題できる残りの文字がなくなりました！リセットするかエリアを変更してください。"); return; }
+  if (validCandidates.length === 0) { alert("この条件で出題できる残りの文字がなくなりました！リセットするかエリア・難易度を変更してください。"); return; }
   isSpinning = true; spinBtn.disabled = true; copyBtn.disabled = true;
   let count = 0;
   const interval = setInterval(() => {
@@ -11194,50 +11022,94 @@ spinBtn.addEventListener("click", () => {
       currentPick = { name: fSt.name, pref: PREFS[fSt.pref] || "", char: fCh };
       usedChars.add(fCh); usedCharsDisplay.textContent = Array.from(usedChars).join("、"); updateCandidatePool();
       prefBadge.textContent = currentPick.pref; stationDisplay.textContent = currentPick.name + "駅"; charDisplay.textContent = currentPick.char;
-      isSpinning = false; spinBtn.disabled = false; copyBtn.disabled = false;
+      isSpinning = false; spinBtn.disabled = false; copyBtn.disabled = false; autoSaveState();
     }
   }, 60);
 });
 
 copyBtn.addEventListener("click", () => {
   if (!currentPick) return;
-  const modeLabel = hardModeCheck.checked ? "【🔥高難度モード】" : "【大乱闘ステーションブラザーズ お題】";
+  const modeLabel = difficulty === "oni" ? "【🔥鬼モード】" : difficulty === "hard" ? "【🟡ハードモード】" : "【大乱闘ステーションブラザーズ お題】";
   const areaLabel = REGION_NAMES[currentArea] || PREFS[parseInt(currentArea.replace("pref_", ""), 10)] || "";
   const text = `${modeLabel}（エリア：${areaLabel}）\n抽選駅：${currentPick.name}駅（${currentPick.pref}）\n指定文字：「${currentPick.char}」\n\nこの文字を含む駅名の駅名標を送ってください！`;
   navigator.clipboard.writeText(text).then(() => { const o = copyBtn.textContent; copyBtn.textContent = "コピーしました！"; setTimeout(() => { copyBtn.textContent = o; }, 1800); });
 });
+
 function switchBattleMode(mode) {
   battleMode = mode;
   document.getElementById("tabSolo").classList.toggle("active", mode === "solo");
   document.getElementById("tabTeam").classList.toggle("active", mode === "team");
+  document.getElementById("tabPractice").classList.toggle("active", mode === "practice");
   document.getElementById("soloArea").style.display = mode === "solo" ? "block" : "none";
   document.getElementById("teamArea").style.display = mode === "team" ? "block" : "none";
-  checkAllWinners();
+  document.getElementById("practiceArea").style.display = mode === "practice" ? "block" : "none";
+  document.getElementById("diffRuleBar").style.display = mode === "practice" ? "none" : "flex";
+  checkAllWinners(); autoSaveState();
 }
-function createSoloElement(nameText) {
-  const row = document.createElement("div"); row.className = "solo-row";
-  row.innerHTML = `<input type="text" class="solo-name" value="${nameText}" oninput="checkAllWinners()"><div class="solo-controls"><button type="button" class="btn-mini btn-m-minus" onclick="changeSoloScore(this,-1)">-1</button><input type="number" class="score-input solo-score" value="0" min="0" oninput="onDirectScoreInput(this)"><button type="button" class="btn-mini btn-m-plus" onclick="changeSoloScore(this,1)">+1</button><button type="button" class="btn-del" onclick="removeSoloRow(this)">✕</button></div>`;
-  return row;
-}
-function addSoloPlayer() { const c = document.getElementById("soloPlayers"); c.appendChild(createSoloElement(`プレイヤー${c.children.length + 1}`)); updateSoloDelBtns(); checkAllWinners(); }
-function removeSoloRow(btn) { btn.closest(".solo-row").remove(); updateSoloDelBtns(); checkAllWinners(); }
-function updateSoloDelBtns() { const rows = document.getElementById("soloPlayers").querySelectorAll(".solo-row"); rows.forEach(r => { r.querySelector(".btn-del").style.visibility = rows.length > 2 ? "visible" : "hidden"; }); }
-function changeSoloScore(btn, delta) { const inp = btn.parentElement.querySelector(".score-input"); inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta); checkAllWinners(); }
 
-function createMemberElement(teamKey, nameText) {
-  const row = document.createElement("div"); row.className = "member-row"; row.dataset.team = teamKey;
-  row.innerHTML = `<div class="member-top"><input type="text" class="member-name" value="${nameText}"><button type="button" class="btn-del" onclick="removeMemberRow(this)">✕</button></div><div class="member-controls"><button type="button" class="btn-mini btn-m-minus" onclick="changeMemberScore(this,-1)">-1</button><input type="number" class="score-input member-score" value="0" min="0" oninput="onDirectScoreInput(this)"><button type="button" class="btn-mini btn-m-plus" onclick="changeMemberScore(this,1)">+1</button></div>`;
+function formatTime(sec) { const m = String(Math.floor(sec / 60)).padStart(2, "0"), s = String(sec % 60).padStart(2, "0"); return `${m}:${s}`; }
+function togglePracticeTimer() {
+  const btn = document.getElementById("timerToggleBtn");
+  if (pracTimerId) { clearInterval(pracTimerId); pracTimerId = null; btn.textContent = "▶ 再開"; autoSaveState(); }
+  else { pracTimerId = setInterval(() => { pracSeconds++; document.getElementById("timerDisplay").textContent = formatTime(pracSeconds); }, 1000); btn.textContent = "⏸ 一時停止"; }
+}
+function resetPracticeTimer() { if (pracTimerId) { clearInterval(pracTimerId); pracTimerId = null; } pracSeconds = 0; document.getElementById("timerDisplay").textContent = "00:00"; document.getElementById("timerToggleBtn").textContent = "▶ スタート"; autoSaveState(); }
+function updatePracticeUI() {
+  const maxP = parseInt(document.getElementById("pracMaxPass").value, 10) || 3;
+  document.getElementById("pracClearCount").textContent = pracClear;
+  document.getElementById("pracPassCount").textContent = pracPass;
+  document.getElementById("pracMaxDisplay").textContent = maxP;
+  const passBtn = document.getElementById("btnUsePass");
+  if (passBtn) passBtn.disabled = (pracPass >= maxP);
+}
+function changePracticeStat(type, delta) {
+  if (type === "clear") { pracClear = Math.max(0, pracClear + delta); }
+  updatePracticeUI(); autoSaveState();
+}
+function usePracticePass() {
+  const maxP = parseInt(document.getElementById("pracMaxPass").value, 10) || 3;
+  if (pracPass >= maxP) return;
+  pracPass++;
+  updatePracticeUI();
+  autoSaveState();
+  if (pracPass >= maxP) {
+    if (pracTimerId) { clearInterval(pracTimerId); pracTimerId = null; document.getElementById("timerToggleBtn").textContent = "▶ 再開"; }
+    setTimeout(() => {
+      alert(`🏁 パス上限（${maxP}回）に達しました！チャレンジ終了です！`);
+      showFinalResult();
+    }, 150);
+  } else {
+    spinBtn.click();
+  }
+}
+
+function createSoloElement(nameText, scoreVal = 0) {
+  const row = document.createElement("div"); row.className = "solo-row";
+  row.innerHTML = `<input type="text" class="solo-name" value="${nameText}" oninput="checkAllWinners();autoSaveState()"><div class="solo-controls"><button type="button" class="btn-mini btn-m-minus" onclick="changeSoloScore(this,-1)">-1</button><input type="number" class="score-input solo-score" value="${scoreVal}" min="0" oninput="onDirectScoreInput(this)"><button type="button" class="btn-mini btn-m-plus" onclick="changeSoloScore(this,1)">+1</button><button type="button" class="btn-del" onclick="removeSoloRow(this)">✕</button></div>`;
   return row;
 }
-function addMember(teamKey) { const c = document.getElementById("members" + teamKey); c.appendChild(createMemberElement(teamKey, `メンバー${c.children.length + 1}`)); updateTeamDelBtns(teamKey); }
-function removeMemberRow(btn) { const r = btn.closest(".member-row"); const k = r.dataset.team; r.remove(); updateTeamDelBtns(k); checkAllWinners(); }
+function addSoloPlayer() { const c = document.getElementById("soloPlayers"); c.appendChild(createSoloElement(`プレイヤー${c.children.length + 1}`, 0)); updateSoloDelBtns(); checkAllWinners(); autoSaveState(); }
+function removeSoloRow(btn) { btn.closest(".solo-row").remove(); updateSoloDelBtns(); checkAllWinners(); autoSaveState(); }
+function updateSoloDelBtns() { const rows = document.getElementById("soloPlayers").querySelectorAll(".solo-row"); rows.forEach(r => { r.querySelector(".btn-del").style.visibility = rows.length > 2 ? "visible" : "hidden"; }); }
+function changeSoloScore(btn, delta) { const inp = btn.parentElement.querySelector(".score-input"); inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta); checkAllWinners(); autoSaveState(); }
+
+function createMemberElement(teamKey, nameText, scoreVal = 0) {
+  const row = document.createElement("div"); row.className = "member-row"; row.dataset.team = teamKey;
+  row.innerHTML = `<div class="member-top"><input type="text" class="member-name" value="${nameText}" oninput="autoSaveState()"><button type="button" class="btn-del" onclick="removeMemberRow(this)">✕</button></div><div class="member-controls"><button type="button" class="btn-mini btn-m-minus" onclick="changeMemberScore(this,-1)">-1</button><input type="number" class="score-input member-score" value="${scoreVal}" min="0" oninput="onDirectScoreInput(this)"><button type="button" class="btn-mini btn-m-plus" onclick="changeMemberScore(this,1)">+1</button></div>`;
+  return row;
+}
+function addMember(teamKey) { const c = document.getElementById("members" + teamKey); c.appendChild(createMemberElement(teamKey, `メンバー${c.children.length + 1}`, 0)); updateTeamDelBtns(teamKey); autoSaveState(); }
+function removeMemberRow(btn) { const r = btn.closest(".member-row"); const k = r.dataset.team; r.remove(); updateTeamDelBtns(k); checkAllWinners(); autoSaveState(); }
 function updateTeamDelBtns(teamKey) { const rows = document.getElementById("members" + teamKey).querySelectorAll(".member-row"); rows.forEach(r => { r.querySelector(".btn-del").style.visibility = rows.length > 1 ? "visible" : "hidden"; }); }
-function changeMemberScore(btn, delta) { const inp = btn.parentElement.querySelector(".score-input"); inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta); checkAllWinners(); }
-function onDirectScoreInput(inp) { if (parseInt(inp.value, 10) < 0) inp.value = 0; checkAllWinners(); }
+function changeMemberScore(btn, delta) { const inp = btn.parentElement.querySelector(".score-input"); inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta); checkAllWinners(); autoSaveState(); }
+function onDirectScoreInput(inp) { if (parseInt(inp.value, 10) < 0) inp.value = 0; checkAllWinners(); autoSaveState(); }
+
 function getScoreSummaryText(isFinal) {
   const header = isFinal ? "🏆【大乱闘ステーションブラザーズ 最終結果】🏆" : "📊【現時点のスコア状況】";
   const roundInfo = `（出題数：${usedChars.size}問）`;
-  if (battleMode === "solo") {
+  if (battleMode === "practice") {
+    return `${header}\n【🧘 ソロモード記録】\n✅ 正解数：${pracClear}問\n⏭️ パス回数：${pracPass}回\n⏱️ タイム：${formatTime(pracSeconds)}`;
+  } else if (battleMode === "solo") {
     const list = Array.from(document.getElementById("soloPlayers").querySelectorAll(".solo-row")).map(r => ({
       name: r.querySelector(".solo-name").value || "プレイヤー", score: parseInt(r.querySelector(".solo-score").value, 10) || 0
     })).sort((a, z) => z.score - a.score);
@@ -11253,51 +11125,125 @@ function getScoreSummaryText(isFinal) {
     return `${header}\n${roundInfo}\n${winLine}\n\n■ ${nameA}：合計 ${tA}点\n${detA}\n\n■ ${nameB}：合計 ${tB}点\n${detB}`;
   }
 }
-
-function copyCurrentScore() {
-  const txt = getScoreSummaryText(false);
-  navigator.clipboard.writeText(txt).then(() => { alert("現時点のスコアをコピーしました！LINEに貼り付けられます。"); });
-}
-function showFinalResult() {
-  latestResultText = getScoreSummaryText(true);
-  document.getElementById("resultBody").textContent = latestResultText;
-  document.getElementById("resultModal").style.display = "flex";
-}
+function copyCurrentScore() { navigator.clipboard.writeText(getScoreSummaryText(false)).then(() => { alert("現時点のスコアをコピーしました！"); }); }
+function showFinalResult() { latestResultText = getScoreSummaryText(true); document.getElementById("resultBody").textContent = latestResultText; document.getElementById("resultModal").style.display = "flex"; }
 function closeResultModal() { document.getElementById("resultModal").style.display = "none"; }
-function copyFinalResult() {
-  navigator.clipboard.writeText(latestResultText).then(() => {
-    const b = document.getElementById("copyResultBtn"), o = b.textContent;
-    b.textContent = "コピーしました！"; setTimeout(() => { b.textContent = o; }, 1800);
-  });
-}
+function copyFinalResult() { navigator.clipboard.writeText(latestResultText).then(() => { const b = document.getElementById("copyResultBtn"), o = b.textContent; b.textContent = "コピーしました！"; setTimeout(() => { b.textContent = o; }, 1800); }); }
 
 function checkAllWinners() {
   const diff = parseInt(document.getElementById("diffTarget").value, 10) || 3, b = document.getElementById("winnerBanner");
-  if (battleMode === "solo") {
+      if (battleMode === "solo") {
+    
     const players = Array.from(document.getElementById("soloPlayers").querySelectorAll(".solo-row")).map(r => ({ name: r.querySelector(".solo-name").value || "プレイヤー", score: parseInt(r.querySelector(".solo-score").value, 10) || 0 })).sort((a, z) => z.score - a.score);
     const p1 = players.at(0), p2 = players.at(1);
     if (p1 && p2 && (p1.score - p2.score) >= diff) { b.textContent = `🎉 ${diff}点差達成！ ${p1.name} の優勝！ 🎉`; b.style.display = "block"; }
     else { b.style.display = "none"; }
-  } else {
+  } else if (battleMode === "team") {
     let tA = 0, tB = 0;
     document.getElementById("membersA").querySelectorAll(".member-score").forEach(el => { tA += parseInt(el.value, 10) || 0; });
     document.getElementById("membersB").querySelectorAll(".member-score").forEach(el => { tB += parseInt(el.value, 10) || 0; });
     document.getElementById("totalA").textContent = tA; document.getElementById("totalB").textContent = tB;
     if (Math.abs(tA - tB) >= diff) { b.textContent = `🎉 ${diff}点差達成！ ${tA > tB ? (document.getElementById("teamNameA").value || "チームA") : (document.getElementById("teamNameB").value || "チームB")} の勝利！ 🎉`; b.style.display = "block"; }
     else { b.style.display = "none"; }
-  }
+  } else { b.style.display = "none"; }
 }
-document.getElementById("diffTarget").addEventListener("change", checkAllWinners);
-document.getElementById("teamNameA").addEventListener("input", checkAllWinners);
-document.getElementById("teamNameB").addEventListener("input", checkAllWinners);
-function resetGame() { if (!confirm("全員のスコアと出題済み文字をリセットしますか？")) return; document.querySelectorAll(".score-input").forEach(el => { el.value = 0; }); checkAllWinners(); usedChars.clear(); usedCharsDisplay.textContent = "なし"; updateCandidatePool(); }
+document.getElementById("diffTarget").addEventListener("change", () => { checkAllWinners(); autoSaveState(); });
+document.getElementById("teamNameA").addEventListener("input", () => { checkAllWinners(); autoSaveState(); });
+document.getElementById("teamNameB").addEventListener("input", () => { checkAllWinners(); autoSaveState(); });
 
-document.getElementById("soloPlayers").appendChild(createSoloElement("プレイヤー1"));
-document.getElementById("soloPlayers").appendChild(createSoloElement("プレイヤー2"));
-updateSoloDelBtns();
-document.getElementById("membersA").appendChild(createMemberElement("A", "プレイヤー1"));
-document.getElementById("membersB").appendChild(createMemberElement("B", "プレイヤー2"));
-updateTeamDelBtns("A"); updateTeamDelBtns("B");
- </script>
- </body>
- </html>
+function captureCurrentState() {
+  return {
+    savedAt: new Date().toLocaleString("ja-JP"),
+    currentArea, difficulty, battleMode, currentPick,
+    usedChars: Array.from(usedChars),
+    diffTarget: document.getElementById("diffTarget").value,
+    teamNameA: document.getElementById("teamNameA").value,
+    teamNameB: document.getElementById("teamNameB").value,
+    soloPlayers: Array.from(document.getElementById("soloPlayers").querySelectorAll(".solo-row")).map(r => ({ name: r.querySelector(".solo-name").value, score: parseInt(r.querySelector(".solo-score").value, 10) || 0 })),
+    membersA: Array.from(document.getElementById("membersA").querySelectorAll(".member-row")).map(r => ({ name: r.querySelector(".member-name").value, score: parseInt(r.querySelector(".member-score").value, 10) || 0 })),
+    membersB: Array.from(document.getElementById("membersB").querySelectorAll(".member-row")).map(r => ({ name: r.querySelector(".member-name").value, score: parseInt(r.querySelector(".member-score").value, 10) || 0 })),
+      pracClear, pracPass, pracSeconds, pracMaxPass: document.getElementById("pracMaxPass").value
+  };
+}
+function applySavedState(data) {
+  if (!data) return;
+  currentArea = data.currentArea || "all";
+  if (currentArea.startsWith("pref_")) prefSelect.value = currentArea; else prefSelect.value = "";
+  updateMapHighlight();
+  usedChars = new Set(data.usedChars || []);
+  usedCharsDisplay.textContent = usedChars.size > 0 ? Array.from(usedChars).join("、") : "なし";
+  setDifficulty(data.difficulty || "normal");
+  currentPick = data.currentPick || null;
+  if (currentPick) { prefBadge.textContent = currentPick.pref; stationDisplay.textContent = currentPick.name + "駅"; charDisplay.textContent = currentPick.char; copyBtn.disabled = false; }
+  document.getElementById("pracMaxPass").value = data.pracMaxPass || 3;
+updatePracticeUI();
+
+  document.getElementById("teamNameA").value = data.teamNameA || "チームA";
+  document.getElementById("teamNameB").value = data.teamNameB || "チームB";
+
+  const sp = document.getElementById("soloPlayers"); sp.innerHTML = "";
+  (data.soloPlayers?.length ? data.soloPlayers : [{ name: "プレイヤー1", score: 0 }, { name: "プレイヤー2", score: 0 }]).forEach(p => sp.appendChild(createSoloElement(p.name, p.score)));
+  updateSoloDelBtns();
+
+  const mA = document.getElementById("membersA"); mA.innerHTML = "";
+  (data.membersA?.length ? data.membersA : [{ name: "プレイヤー1", score: 0 }]).forEach(m => mA.appendChild(createMemberElement("A", m.name, m.score)));
+  updateTeamDelBtns("A");
+
+  const mB = document.getElementById("membersB"); mB.innerHTML = "";
+  (data.membersB?.length ? data.membersB : [{ name: "プレイヤー2", score: 0 }]).forEach(m => mB.appendChild(createMemberElement("B", m.name, m.score)));
+  updateTeamDelBtns("B");
+
+  pracClear = data.pracClear || 0; pracPass = data.pracPass || 0; pracSeconds = data.pracSeconds || 0;
+  document.getElementById("pracClearCount").textContent = pracClear;
+  document.getElementById("pracPassCount").textContent = pracPass;
+  document.getElementById("timerDisplay").textContent = formatTime(pracSeconds);
+  switchBattleMode(data.battleMode || "solo");
+}
+function autoSaveState() { try { localStorage.setItem("ekimei_autosave_v1", JSON.stringify(captureCurrentState())); } catch (e) {} }
+
+function openSaveModal() {
+  const listEl = document.getElementById("saveSlotList"); listEl.innerHTML = "";
+  for (let i = 1; i <= 5; i++) {
+    const raw = localStorage.getItem("ekimei_slot_" + i), data = raw ? JSON.parse(raw) : null;
+    const modeTxt = data ? (data.battleMode === "solo" ? "個人戦" : data.battleMode === "team" ? "チーム戦" : "ソロ") : "空きスロット";
+    const metaTxt = data ? `${data.savedAt} / ${modeTxt} / 出題${data.usedChars?.length || 0}問` : "データなし";
+    const item = document.createElement("div"); item.className = "save-slot-item";
+    item.innerHTML = `<div class="save-slot-top"><span>📁 スロット ${i}</span><span>${modeTxt}</span></div><div class="save-slot-meta">${metaTxt}</div><div class="save-slot-btns"><button type="button" class="btn-slot-save" onclick="saveToSlot(${i})">ここにセーブ</button><button type="button" class="btn-slot-load" ${data ? "" : "disabled"} onclick="loadFromSlot(${i})">ロードする</button></div>`;
+    listEl.appendChild(item);
+  }
+  document.getElementById("saveModal").style.display = "flex";
+}
+function closeSaveModal() { document.getElementById("saveModal").style.display = "none"; }
+function saveToSlot(slotNum) {
+  if (localStorage.getItem("ekimei_slot_" + slotNum) && !confirm(`スロット ${slotNum} のデータを上書きしますか？`)) return;
+  localStorage.setItem("ekimei_slot_" + slotNum, JSON.stringify(captureCurrentState()));
+  openSaveModal();
+}
+function loadFromSlot(slotNum) {
+  const raw = localStorage.getItem("ekimei_slot_" + slotNum);
+  if (!raw || !confirm(`スロット ${slotNum} のデータを読み込みますか？（現在の未保存データは上書きされます）`)) return;
+  applySavedState(JSON.parse(raw)); autoSaveState(); closeSaveModal();
+}
+
+function resetGame() {
+  if (!confirm("全員のスコアと出題済み文字をリセットしますか？")) return;
+  document.querySelectorAll(".score-input").forEach(el => { el.value = 0; });
+  usedChars.clear(); usedCharsDisplay.textContent = "なし";
+  pracClear = 0; pracPass = 0; updatePracticeUI();
+
+  resetPracticeTimer(); updateCandidatePool(); checkAllWinners(); autoSaveState();
+}
+
+const initialAuto = localStorage.getItem("ekimei_autosave_v1");
+if (initialAuto) { applySavedState(JSON.parse(initialAuto)); }
+else {
+  document.getElementById("soloPlayers").appendChild(createSoloElement("プレイヤー1", 0));
+  document.getElementById("soloPlayers").appendChild(createSoloElement("プレイヤー2", 0));
+  updateSoloDelBtns();
+  document.getElementById("membersA").appendChild(createMemberElement("A", "プレイヤー1", 0));
+  document.getElementById("membersB").appendChild(createMemberElement("B", "プレイヤー2", 0));
+  updateTeamDelBtns("A"); updateTeamDelBtns("B"); updateCandidatePool();
+}
+</script>
+</body>
+</html>
