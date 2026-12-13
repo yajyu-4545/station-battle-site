@@ -11150,48 +11150,38 @@ function loadFromSlot(slotNum) {
   applySavedState(JSON.parse(raw)); autoSaveState(); closeSaveModal();
 }
 
- const KV_HOST = ["https", "://kvdb.io/"].join("");
-
-async function getOrCreateBucket() {
-  let bucket = localStorage.getItem("ekimei_kv_bucket_v2");
-  if (!bucket) {
-    const res = await fetch(KV_HOST, { method: "POST" });
-    if (!res.ok) throw new Error("バケット作成失敗");
-    bucket = (await res.text()).trim();
-    localStorage.setItem("ekimei_kv_bucket_v2", bucket);
-  }
-  return bucket;
-}
+ const BLOB_API = ["https", "://https://jsonblob.com"].join("");
 
 async function issueTransferPassword() {
   const btn = document.getElementById("btnGenPass");
   btn.disabled = true;
   btn.textContent = "パスワード発行中...";
   try {
-    const bucket = await getOrCreateBucket();
-    const pass = String(Math.floor(100000 + Math.random() * 900000));
-    const transferKey = bucket + "-" + pass;
-
     const payload = { createdAt: Date.now(), current: captureCurrentState(), slots: {} };
     for (let i = 1; i <= 5; i++) {
       const s = localStorage.getItem("ekimei_slot_" + i);
       if (s) payload.slots[i] = JSON.parse(s);
     }
 
-    const res = await fetch(KV_HOST + bucket + "/" + pass, {
+    const res = await fetch(BLOB_API, {
       method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error("保存エラー");
 
-    document.getElementById("issuedPassText").textContent = transferKey;
+    const loc = res.headers.get("Location") || res.headers.get("location") || "";
+    const blobId = loc.split("/").pop();
+    if (!blobId) throw new Error("ID取得エラー");
+
+    document.getElementById("issuedPassText").textContent = blobId;
     document.getElementById("issuedPassBox").style.display = "block";
     try {
-      await navigator.clipboard.writeText(transferKey);
+      await navigator.clipboard.writeText(blobId);
     } catch (e) {}
     btn.textContent = "🔑 パスワードを再発行＆コピー";
   } catch (e) {
-    alert("パスワードの発行に失敗しました。通信環境を確認してもう一度お試しください。");
+    alert("パスワードの発行に失敗しました。通信環境またはGitHub公開URL上でお試しください。");
     btn.textContent = "🔑 パスワードを発行＆コピー";
   } finally {
     btn.disabled = false;
@@ -11199,20 +11189,20 @@ async function issueTransferPassword() {
 }
 
 async function receiveByPassword() {
-  const rawKey = document.getElementById("transferPassInput").value.trim();
-  const parts = rawKey.split("-");
-  if (parts.length !== 2) {
-    alert("発行された引き継ぎパスワード（例：〇〇〇〇-123456）をそのまま入力してください。");
+  const blobId = document.getElementById("transferPassInput").value.trim();
+  if (blobId.length < 10) {
+    alert("発行された引き継ぎパスワードをそのまま貼り付けてください。");
     return;
   }
-  const [bucket, pass] = parts;
   if (!confirm("このパスワードのデータを引き継ぎますか？\n（現在のデータと5つのスロットが上書きされます）")) return;
 
   const btn = document.getElementById("btnLoadPass");
   btn.disabled = true;
   btn.textContent = "受信中...";
   try {
-    const res = await fetch(KV_HOST + bucket + "/" + pass);
+    const res = await fetch(BLOB_API + "/" + blobId, {
+      headers: { "Accept": "application/json" }
+    });
     if (!res.ok) throw new Error("データなし");
     const payload = await res.json();
     if (!payload || !payload.current) throw new Error("データ不正");
