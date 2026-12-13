@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+<script src="https://unpkg.com"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -241,6 +242,19 @@
     <div class="modal-title">💾 セーブ・ロード管理（5枠）</div>
     <div style="font-size:0.75rem;color:#64748b;margin-bottom:10px;">※現在の状態は自動でオートセーブされています</div>
     <div id="saveSlotList" class="save-slot-list"></div>
+       <div style="border-top:2px solid #e2e8f0; margin-top:12px; padding-top:12px; text-align:left;">
+      <div style="font-size:0.85rem; font-weight:bold; color:var(--primary); margin-bottom:6px;">📲 パスワードでデータ引き継ぎ</div>
+      <button type="button" id="btnGenPass" class="btn-slot-save" style="width:100%; padding:10px; margin-bottom:6px; font-size:0.9rem;" onclick="issueTransferPassword()">🔑 パスワードを発行＆コピー</button>
+      <div id="issuedPassBox" style="display:none; background:#eff6ff; border:2px dashed var(--primary); border-radius:8px; padding:8px; text-align:center; margin-bottom:10px;">
+        <div style="font-size:0.75rem; color:#0284c7; font-weight:bold;">✅ コピー完了！LINE等で相手に送ってください</div>
+        <div id="issuedPassText" style="font-size:1.8rem; font-weight:900; letter-spacing:4px; color:var(--primary);">------</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <input type="text" id="transferPassInput"  inputmode="numeric" placeholder="6桁の数字を入力" style="text-align:center; font-size:1.1rem; font-weight:bold; letter-spacing:2px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        <button type="button" id="btnLoadPass" class="btn-slot-load" style="padding:8px; font-size:0.9rem;" onclick="receiveByPassword()">📥 引き継ぐ</button>
+      </div>
+    </div>
+
     <button type="button" class="btn-close-modal" onclick="closeSaveModal()">閉じる</button>
   </div>
 </div>
@@ -11135,6 +11149,93 @@ function loadFromSlot(slotNum) {
   if (!raw || !confirm(`スロット ${slotNum} のデータを読み込みますか？（現在の未保存データは上書きされます）`)) return;
   applySavedState(JSON.parse(raw)); autoSaveState(); closeSaveModal();
 }
+
+ const KV_HOST = ["https", "://kvdb.io/"].join("");
+
+async function getOrCreateBucket() {
+  let bucket = localStorage.getItem("ekimei_kv_bucket_v2");
+  if (!bucket) {
+    const res = await fetch(KV_HOST, { method: "POST" });
+    if (!res.ok) throw new Error("バケット作成失敗");
+    bucket = (await res.text()).trim();
+    localStorage.setItem("ekimei_kv_bucket_v2", bucket);
+  }
+  return bucket;
+}
+
+async function issueTransferPassword() {
+  const btn = document.getElementById("btnGenPass");
+  btn.disabled = true;
+  btn.textContent = "パスワード発行中...";
+  try {
+    const bucket = await getOrCreateBucket();
+    const pass = String(Math.floor(100000 + Math.random() * 900000));
+    const transferKey = bucket + "-" + pass;
+
+    const payload = { createdAt: Date.now(), current: captureCurrentState(), slots: {} };
+    for (let i = 1; i <= 5; i++) {
+      const s = localStorage.getItem("ekimei_slot_" + i);
+      if (s) payload.slots[i] = JSON.parse(s);
+    }
+
+    const res = await fetch(KV_HOST + bucket + "/" + pass, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("保存エラー");
+
+    document.getElementById("issuedPassText").textContent = transferKey;
+    document.getElementById("issuedPassBox").style.display = "block";
+    try {
+      await navigator.clipboard.writeText(transferKey);
+    } catch (e) {}
+    btn.textContent = "🔑 パスワードを再発行＆コピー";
+  } catch (e) {
+    alert("パスワードの発行に失敗しました。通信環境を確認してもう一度お試しください。");
+    btn.textContent = "🔑 パスワードを発行＆コピー";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function receiveByPassword() {
+  const rawKey = document.getElementById("transferPassInput").value.trim();
+  const parts = rawKey.split("-");
+  if (parts.length !== 2) {
+    alert("発行された引き継ぎパスワード（例：〇〇〇〇-123456）をそのまま入力してください。");
+    return;
+  }
+  const [bucket, pass] = parts;
+  if (!confirm("このパスワードのデータを引き継ぎますか？\n（現在のデータと5つのスロットが上書きされます）")) return;
+
+  const btn = document.getElementById("btnLoadPass");
+  btn.disabled = true;
+  btn.textContent = "受信中...";
+  try {
+    const res = await fetch(KV_HOST + bucket + "/" + pass);
+    if (!res.ok) throw new Error("データなし");
+    const payload = await res.json();
+    if (!payload || !payload.current) throw new Error("データ不正");
+
+    if (payload.slots) {
+      for (let i = 1; i <= 5; i++) {
+        if (payload.slots[i]) localStorage.setItem("ekimei_slot_" + i, JSON.stringify(payload.slots[i]));
+        else localStorage.removeItem("ekimei_slot_" + i);
+      }
+    }
+    applySavedState(payload.current);
+    autoSaveState();
+    document.getElementById("transferPassInput").value = "";
+    alert("🎉 データの引き継ぎが完了しました！");
+    closeSaveModal();
+  } catch (e) {
+    alert("データが見つかりませんでした。パスワードが間違っているか有効期限切れです。");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📥 引き継ぐ";
+  }
+}
+
 
 function resetGame() {
   if (!confirm("全員のスコアと出題済み文字をリセットしますか？")) return;
