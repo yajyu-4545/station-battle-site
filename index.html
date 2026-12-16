@@ -250,7 +250,7 @@
         <div id="issuedPassText" style="font-size:1.8rem; font-weight:900; letter-spacing:4px; color:var(--primary);">------</div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        <input type="text" id="transferPassInput"  inputmode="numeric" placeholder="6桁の数字を入力" style="text-align:center; font-size:1.1rem; font-weight:bold; letter-spacing:2px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+        <input type="text" id="transferPassInput"  inputmode="numeric" placeholder="配布されたリンクを入力" style="text-align:center; font-size:1.1rem; font-weight:bold; letter-spacing:2px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
         <button type="button" id="btnLoadPass" class="btn-slot-load" style="padding:8px; font-size:0.9rem;" onclick="receiveByPassword()">📥 引き継ぐ</button>
       </div>
     </div>
@@ -392,7 +392,6 @@ const stations = [
 ["糸井",1],
 ["青葉",1],
 ["苫小牧",1],
-["苫小牧",1],
 ["沼ノ端",1],
 ["遠浅",1],
 ["早来",1],
@@ -440,7 +439,6 @@ const stations = [
 ["新大楽毛",1],
 ["新富士",1],
 ["釧路",1],
-["釧路",1],
 ["東釧路",1],
 ["武佐",1],
 ["別保",1],
@@ -457,7 +455,6 @@ const stations = [
 ["昆布盛",1],
 ["西和田",1],
 ["根室",1],
-["苫小牧",1],
 ["沼ノ端",1],
 ["植苗",1],
 ["新千歳空港",1],
@@ -10230,7 +10227,6 @@ const stations = [
 ["赤十字病院前",38],
 ["平和通一丁目",38],
 ["上一万",38],
-["警察署前",38],
 ["勝山町",38],
 ["大街道",38],
 ["県庁前",38],
@@ -10241,11 +10237,9 @@ const stations = [
 ["県庁前",38],
 ["大街道",38],
 ["勝山町",38],
-["警察署前",38],
 ["上一万",38],
 ["平和通一丁目",38],
 ["赤十字病院前",38],
-["鉄砲町",38],
 ["清水町",38],
 ["高砂町",38],
 ["木屋町",38],
@@ -10262,7 +10256,6 @@ const stations = [
 ["県庁前",38],
 ["大街道",38],
 ["勝山町",38],
-["警察署前",38],
 ["上一万",38],
 ["南町",38],
 ["道後公園",38],
@@ -10363,7 +10356,6 @@ const stations = [
 ["宝永町",39],
 ["菜園場町",39],
 ["デンテツターミナルビル前",39],
-["はりまや橋",39],
 ["はりまや橋",39],
 ["堀詰",39],
 ["大橋通",39],
@@ -10470,7 +10462,6 @@ const stations = [
 ["西新",40],
 ["藤崎",40],
 ["室見",40],
-["姪浜",40],
 ["中洲川端",40],
 ["呉服町",40],
 ["千代県庁口",40],
@@ -10650,7 +10641,6 @@ const stations = [
 ["茂里町",42],
 ["浦上駅前",42],
 ["大学病院",42],
-["原爆資料館",42],
 ["平和公園",42],
 ["大橋",42],
 ["浦上車庫",42],
@@ -10666,7 +10656,6 @@ const stations = [
 ["新大工町",42],
 ["諏訪神社",42],
 ["市役所",42],
-["めがね橋",42],
 ["浜町アーケード",42],
 ["観光通",42],
 ["思案橋",42],
@@ -10848,7 +10837,7 @@ const stations = [
 ["都通",46],
 ["中洲通",46],
 ["市立病院前",46],
-["神田（交通局前）",46],
+["神田",46],
 ["唐湊",46],
 ["工学部前",46],
 ["純心学園前",46],
@@ -11032,14 +11021,17 @@ function onDirectScoreInput(inp) { if (parseInt(inp.value, 10) < 0) inp.value = 
 function getScoreSummaryText(isFinal) {
   const header = isFinal ? "🏆【大乱闘ステーションブラザーズ 最終結果】🏆" : "📊【現時点のスコア状況】";
   const roundInfo = `（出題数：${usedChars.size}問）`;
+  const charsList = usedChars.size > 0 ? Array.from(usedChars).join("、") : "なし";
+  const charsFooter = `\n\n【出題された文字（全${usedChars.size}文字）】\n${charsList}`;
+
   if (battleMode === "practice") {
-    return `${header}\n【🧘 ソロモード記録】\n✅ 正解数：${pracClear}問\n⏭️ パス回数：${pracPass}回\n⏱️ タイム：${formatTime(pracSeconds)}`;
+    return `${header}\n【🧘 ソロモード記録】\n✅ 正解数：${pracClear}問\n⏭️ パス回数：${pracPass}回\n⏱️ タイム：${formatTime(pracSeconds)}${charsFooter}`;
   } else if (battleMode === "solo") {
     const list = Array.from(document.getElementById("soloPlayers").querySelectorAll(".solo-row")).map(r => ({
       name: r.querySelector(".solo-name").value || "プレイヤー", score: parseInt(r.querySelector(".solo-score").value, 10) || 0
     })).sort((a, z) => z.score - a.score);
     const lines = list.map((p, i) => `${i === 0 && isFinal ? "👑 1位" : (i + 1) + "位"}：${p.name}（${p.score}点）`);
-    return `${header}\n${roundInfo}\n\n${lines.join("\n")}`;
+    return `${header}\n${roundInfo}\n\n${lines.join("\n")}${charsFooter}`;
   } else {
     const nameA = document.getElementById("teamNameA").value || "チームA", nameB = document.getElementById("teamNameB").value || "チームB";
     const memA = Array.from(document.getElementById("membersA").querySelectorAll(".member-row")).map(r => ({ name: r.querySelector(".member-name").value || "メンバー", score: parseInt(r.querySelector(".member-score").value, 10) || 0 }));
@@ -11047,11 +11039,14 @@ function getScoreSummaryText(isFinal) {
     const tA = memA.reduce((s, m) => s + m.score, 0), tB = memB.reduce((s, m) => s + m.score, 0);
     const winLine = isFinal ? (tA === tB ? "🤝 引き分け！" : `👑 勝利：${tA > tB ? nameA : nameB}！`) : `現在の点差：${Math.abs(tA - tB)}点差`;
     const detA = memA.map(m => `  ・${m.name}：${m.score}点`).join("\n"), detB = memB.map(m => `  ・${m.name}：${m.score}点`).join("\n");
-    return `${header}\n${roundInfo}\n${winLine}\n\n■ ${nameA}：合計 ${tA}点\n${detA}\n\n■ ${nameB}：合計 ${tB}点\n${detB}`;
+    return `${header}\n${roundInfo}\n${winLine}\n\n■ ${nameA}：合計 ${tA}点\n${detA}\n\n■ ${nameB}：合計 ${tB}点\n${detB}${charsFooter}`;
   }
 }
 function copyCurrentScore() { navigator.clipboard.writeText(getScoreSummaryText(false)).then(() => { alert("現時点のスコアをコピーしました！"); }); }
 function showFinalResult() { latestResultText = getScoreSummaryText(true); document.getElementById("resultBody").textContent = latestResultText; document.getElementById("resultModal").style.display = "flex"; }
+
+
+
 function closeResultModal() { document.getElementById("resultModal").style.display = "none"; }
 function copyFinalResult() { navigator.clipboard.writeText(latestResultText).then(() => { const b = document.getElementById("copyResultBtn"), o = b.textContent; b.textContent = "コピーしました！"; setTimeout(() => { b.textContent = o; }, 1800); }); }
 
@@ -11150,38 +11145,39 @@ function loadFromSlot(slotNum) {
   applySavedState(JSON.parse(raw)); autoSaveState(); closeSaveModal();
 }
 
- const BLOB_API = ["https", "://https://jsonblob.com"].join("");
+const BLOB_API = ["https", "://", "https://jsonblob.com"].join("");
 
 async function issueTransferPassword() {
   const btn = document.getElementById("btnGenPass");
   btn.disabled = true;
-  btn.textContent = "パスワード発行中...";
+  btn.textContent = "⏳ パスワード発行中...";
   try {
-    const payload = { createdAt: Date.now(), current: captureCurrentState(), slots: {} };
+    const payload = { current: captureCurrentState(), slots: {} };
     for (let i = 1; i <= 5; i++) {
       const s = localStorage.getItem("ekimei_slot_" + i);
       if (s) payload.slots[i] = JSON.parse(s);
     }
-
     const res = await fetch(BLOB_API, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error("保存エラー");
+    if (!res.ok) throw new Error("API Error");
+    const loc = res.headers.get("Location") || res.headers.get("x-jsonblob") || "";
+    const passId = loc.split("/").pop();
+    if (!passId) throw new Error("No ID");
 
-    const loc = res.headers.get("Location") || res.headers.get("location") || "";
-    const blobId = loc.split("/").pop();
-    if (!blobId) throw new Error("ID取得エラー");
-
-    document.getElementById("issuedPassText").textContent = blobId;
+    document.getElementById("issuedPassText").textContent = passId;
     document.getElementById("issuedPassBox").style.display = "block";
-    try {
-      await navigator.clipboard.writeText(blobId);
-    } catch (e) {}
-    btn.textContent = "🔑 パスワードを再発行＆コピー";
+
+    navigator.clipboard.writeText(passId).then(() => {
+      btn.textContent = "✅ パスワードをコピーしました！";
+      setTimeout(() => { btn.textContent = "🔑 パスワードを発行＆コピー"; }, 2500);
+    }).catch(() => {
+      btn.textContent = "🔑 パスワードを発行しました（上のIDをコピー）";
+    });
   } catch (e) {
-    alert("パスワードの発行に失敗しました。通信環境またはGitHub公開URL上でお試しください。");
+    alert("パスワードの発行に失敗しました。通信環境を確認してください。");
     btn.textContent = "🔑 パスワードを発行＆コピー";
   } finally {
     btn.disabled = false;
@@ -11189,42 +11185,38 @@ async function issueTransferPassword() {
 }
 
 async function receiveByPassword() {
-  const blobId = document.getElementById("transferPassInput").value.trim();
-  if (blobId.length < 10) {
-    alert("発行された引き継ぎパスワードをそのまま貼り付けてください。");
+  const passId = document.getElementById("transferPassInput").value.trim().split("/").pop();
+  if (!passId) {
+    alert("引き継ぎパスワードを入力してください。");
     return;
   }
   if (!confirm("このパスワードのデータを引き継ぎますか？\n（現在のデータと5つのスロットが上書きされます）")) return;
-
-  const btn = document.getElementById("btnLoadPass");
-  btn.disabled = true;
-  btn.textContent = "受信中...";
   try {
-    const res = await fetch(BLOB_API + "/" + blobId, {
+    const res = await fetch(`${BLOB_API}/${encodeURIComponent(passId)}`, {
       headers: { "Accept": "application/json" }
     });
-    if (!res.ok) throw new Error("データなし");
+    if (!res.ok) throw new Error("Not found");
     const payload = await res.json();
-    if (!payload || !payload.current) throw new Error("データ不正");
-
     if (payload.slots) {
       for (let i = 1; i <= 5; i++) {
         if (payload.slots[i]) localStorage.setItem("ekimei_slot_" + i, JSON.stringify(payload.slots[i]));
         else localStorage.removeItem("ekimei_slot_" + i);
       }
     }
-    applySavedState(payload.current);
-    autoSaveState();
+    if (payload.current) {
+      applySavedState(payload.current);
+      autoSaveState();
+    }
     document.getElementById("transferPassInput").value = "";
     alert("🎉 データの引き継ぎが完了しました！");
     closeSaveModal();
   } catch (e) {
-    alert("データが見つかりませんでした。パスワードが間違っているか有効期限切れです。");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "📥 引き継ぐ";
+    alert("パスワードが見つからないか、読み込みに失敗しました。");
   }
 }
+
+
+
 
 
 function resetGame() {
